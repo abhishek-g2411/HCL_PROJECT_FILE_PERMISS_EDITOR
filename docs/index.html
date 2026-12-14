@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PERMGUARD — File Permission Misconfiguration Identification &amp; Correction System</title>
+  <style>
+    :root {
+      --bg-root: #0B1120;
+      --bg-sidebar: #111827;
+      --bg-card: #162032;
+      --bg-card-alt: #1E293B;
+      --border: #263449;
+      --accent: #0EA5E9;
+      --accent-hover: #0284C7;
+      --accent-teal: #14B8A6;
+      --danger: #EF4444;
+      --warning: #F97316;
+      --medium: #EAB308;
+      --low: #38BDF8;
+      --success: #22C55E;
+      --purple: #A855F7;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-teal));
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #06121F;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--sans);
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #061322;
+    }
+
+    .btn-primary:hover {
+      background: #38BDF8;
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-alt);
+    }
+
+    .btn-teal {
+      background: rgba(20, 184, 166, 0.15);
+      color: #5EEAD4;
+      border-color: rgba(20, 184, 166, 0.5);
+    }
+
+    .btn-teal:hover {
+      background: rgba(20, 184, 166, 0.25);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 48px;
+      position: relative;
+      background: radial-gradient(circle at 18% 15%, rgba(14, 165, 233, 0.14), transparent 45%),
+                  radial-gradient(circle at 82% 20%, rgba(20, 184, 166, 0.12), transparent 40%);
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      color: #7DD3FC;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      max-width: 860px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-teal));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: var(--text-secondary);
+      max-width: 760px;
+      margin-bottom: 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .tech-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-family: var(--mono);
+    }
+
+    /* Sections */
+    section {
+      padding: 48px 0;
+    }
+
+    .section-title {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      max-width: 740px;
+    }
+
+    /* Interactive App Frame */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      min-height: 580px;
+    }
+
+    .app-sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .app-sidebar-brand {
+      padding: 4px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .app-sidebar-brand .title {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.04em;
+    }
+
+    .app-sidebar-brand .sub {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+    }
+
+    .sim-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .sim-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+    }
+
+    .sim-nav-btn.active {
+      background: rgba(14, 165, 233, 0.16);
+      color: #38BDF8;
+      border: 1px solid rgba(14, 165, 233, 0.35);
+    }
+
+    .sim-nav-icon {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .sim-nav-btn.active .sim-nav-icon {
+      color: var(--accent);
+    }
+
+    .sim-badge {
+      margin-top: auto;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .app-main {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: var(--bg-root);
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sim-header h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .sim-header p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .kpi-strip {
+      width: 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Charts & Panels */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 34px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-card-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Filters & Table */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input, .select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-family: var(--sans);
+    }
+
+    .input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    th {
+      background: var(--bg-card-alt);
+      color: var(--text-primary);
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(38, 52, 73, 0.65);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    tr.clickable-row {
+      cursor: pointer;
+    }
+
+    tr.clickable-row:hover td {
+      background: rgba(14, 165, 233, 0.08);
+      color: var(--text-primary);
+    }
+
+    .risk-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #06101B;
+    }
+
+    .risk-Critical { background: var(--danger); color: #fff; }
+    .risk-High { background: var(--warning); color: #0B1120; }
+    .risk-Medium { background: var(--medium); color: #0B1120; }
+    .risk-Low { background: var(--low); color: #0B1120; }
+    .risk-Secure { background: var(--success); color: #062111; }
+
+    /* Details Grid */
+    .explain-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .explain-box {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .explain-box h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+
+    .explain-box p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* Feature & Architecture Cards */
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .feature-card h3 {
+      font-size: 1.03rem;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .code-block {
+      background: #070C17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      color: #CBD5E1;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      display: none;
+      z-index: 100;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .app-sidebar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .sim-badge { display: none; }
+      .kpi-grid, .card-grid-3, .card-grid-2, .explain-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">PG</div>
+        <span>PERMGUARD</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#demo">Interactive Demo</a>
+        <a href="#pitfall">Why Win32 DACLs</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#setup">Run Locally</a>
+      </nav>
+      <a class="btn btn-outline btn-sm" href="https://github.com/abhishek-g2411/HCL_PROJECT_FILE_PERMISS_EDITOR" target="_blank" rel="noopener">
+        GitHub Repo &nearr;
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-pill">Desktop Security Auditing &amp; Safe Remediation (Python + Win32 NTFS)</div>
+        <h1>Find and Fix Dangerous <span>File &amp; Folder Permissions</span> Without Guessing Raw SIDs.</h1>
+        <p>
+          <strong>PERMGUARD</strong> (File Permission Misconfiguration Identification &amp; Correction System) scans local directories using native
+          <code>advapi32.dll</code> NTFS DACLs on Windows and POSIX <code>stat</code> bits on Linux/macOS, scores risks with file-type context,
+          previews exact changes, backs up original SDDL permissions, and supports one-click rollback.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary">Try Interactive Demo</a>
+          <a href="#setup" class="btn btn-teal">Run on Windows / Linux</a>
+          <a href="https://github.com/abhishek-g2411/HCL_PROJECT_FILE_PERMISS_EDITOR" target="_blank" rel="noopener" class="btn btn-outline">View Source Code</a>
+        </div>
+        <div class="tech-strip">
+          <span class="chip">Python 3.10+</span>
+          <span class="chip">CustomTkinter</span>
+          <span class="chip">ctypes + advapi32.dll</span>
+          <span class="chip">icacls / SDDL Backup</span>
+          <span class="chip">SQLite scan_history.db</span>
+          <span class="chip">ReportLab PDF &amp; CSV</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Simulator -->
+    <section id="demo">
+      <div class="container">
+        <h2 class="section-title">Interactive Desktop App Preview (Safe Sandbox Simulation)</h2>
+        <p class="section-sub">
+          Because GitHub Pages runs in your browser and cannot inspect your local disk, this interactive simulation mirrors the real
+          <code>gui/app.py</code> workflow using the 8 built-in Safe Demo Sandbox test cases. Click <strong>Run Safe Demo Sandbox</strong>, inspect ACEs, preview fixes, apply remediation, and restore backups.
+        </p>
+
+        <div class="app-shell">
+          <aside class="app-sidebar">
+            <div class="app-sidebar-brand">
+              <div class="title">PERMGUARD</div>
+              <div class="sub">Browser Sandbox Preview</div>
+            </div>
+            <button class="sim-nav-btn active" data-tab="dashboard"><span class="sim-nav-icon">[#]</span> Dashboard</button>
+            <button class="sim-nav-btn" data-tab="results"><span class="sim-nav-icon">[=]</span> Scan Results</button>
+            <button class="sim-nav-btn" data-tab="details"><span class="sim-nav-icon">[i]</span> Permission Details</button>
+            <button class="sim-nav-btn" data-tab="remediation"><span class="sim-nav-icon">[+]</span> Remediation</button>
+            <div class="sim-badge">
+              <strong>Demo Mode:</strong> Simulated Win32 NTFS DACL &amp; SDDL backup state in browser memory.
+            </div>
+          </aside>
+
+          <div class="app-main">
+            <!-- Dashboard Tab -->
+            <div class="sim-tab" id="tab-dashboard">
+              <div class="sim-header">
+                <div>
+                  <h3>Security Overview Dashboard</h3>
+                  <p id="dash-subtitle">Target: C:\Users\Demo\AppData\Local\Temp\fpa_demo_sandbox</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-teal btn-sm" id="btn-run-sandbox">Run Safe Demo Sandbox</button>
+                  <button class="btn btn-outline btn-sm" onclick="switchTab('results')">Open Results</button>
+                </div>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--accent);"></div>
+                  <div>
+                    <div class="kpi-label">Total Files Scanned</div>
+                    <div class="kpi-value" id="kpi-files">5</div>
+                    <div class="kpi-sub">Files inspected</div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--accent-teal);"></div>
+                  <div>
+                    <div class="kpi-label">Total Folders Scanned</div>
+                    <div class="kpi-value" id="kpi-folders">3</div>
+                    <div class="kpi-sub">Directories traversed</div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--success);"></div>
+                  <div>
+                    <div class="kpi-label">Secure Items</div>
+                    <div class="kpi-value" id="kpi-secure">2</div>
+                    <div class="kpi-sub">Aligned with Least Privilege</div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--warning);"></div>
+                  <div>
+                    <div class="kpi-label">Risky Permissions</div>
+                    <div class="kpi-value" id="kpi-risky">6</div>
+                    <div class="kpi-sub">Critical + High + Medium + Low</div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--danger);"></div>
+                  <div>
+                    <div class="kpi-label">Critical-Risk Files</div>
+                    <div class="kpi-value" id="kpi-critical">2</div>
+                    <div class="kpi-sub">Immediate attention advised</div>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-strip" style="background: var(--purple);"></div>
+                  <div>
+                    <div class="kpi-label">Applied Corrections</div>
+                    <div class="kpi-value" id="kpi-fixed">0</div>
+                    <div class="kpi-sub">SDDL backups saved</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">
+                  <span>Severity Distribution</span>
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Live updates when you remediate or restore</span>
+                </div>
+                <div id="severity-bars"></div>
+              </div>
+            </div>
+
+            <!-- Results Tab -->
+            <div class="sim-tab" id="tab-results" style="display:none;">
+              <div class="sim-header">
+                <div>
+                  <h3>Scan Results</h3>
+                  <p>Click any row to inspect its NTFS ACE breakdown and 4-part risk explanation.</p>
+                </div>
+              </div>
+              <div class="toolbar">
+                <input class="input" id="search-input" type="text" placeholder="Search filename, path, or issue..." />
+                <select class="select" id="risk-filter">
+                  <option value="All">All Levels</option>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                  <option value="Secure">Secure</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Category</th>
+                      <th>Owner</th>
+                      <th>Permissions Summary</th>
+                      <th>Score</th>
+                      <th>Risk Level</th>
+                    </tr>
+                  </thead>
+                  <tbody id="results-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Details Tab -->
+            <div class="sim-tab" id="tab-details" style="display:none;">
+              <div class="sim-header">
+                <div>
+                  <h3 id="det-name">api_secrets.env</h3>
+                  <p id="det-path" style="font-family:var(--mono); font-size:0.78rem;"></p>
+                </div>
+                <div id="det-badge"></div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Principal</th>
+                      <th>SID</th>
+                      <th>Type</th>
+                      <th>Rights</th>
+                      <th>Inherited</th>
+                    </tr>
+                  </thead>
+                  <tbody id="det-aces-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="explain-grid" id="det-explain"></div>
+            </div>
+
+            <!-- Remediation Tab -->
+            <div class="sim-tab" id="tab-remediation" style="display:none;">
+              <div class="sim-header">
+                <div>
+                  <h3>Safe Remediation &amp; Rollback</h3>
+                  <p>System paths are hard-blocked. SDDL backups are created before applying Least Privilege.</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-outline btn-sm" id="btn-preview-fix">Preview Selected</button>
+                  <button class="btn btn-primary btn-sm" id="btn-apply-fix">Apply Least Privilege Fix</button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:36px;">Fix</th>
+                      <th>Item</th>
+                      <th>Current State</th>
+                      <th>Risk</th>
+                      <th>Proposed Target State</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rem-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="panel" id="preview-panel" style="display:none;">
+                <div class="panel-title"><span>Dry-Run Preview (Before &rarr; After)</span></div>
+                <pre id="preview-text" style="font-family:var(--mono); font-size:0.8rem; color:#CBD5E1; white-space:pre-wrap;"></pre>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">
+                  <span>Remediation &amp; Backup Audit Log</span>
+                  <button class="btn btn-danger btn-sm" id="btn-restore-last">Restore Latest Backup</button>
+                </div>
+                <div id="rem-log-list" style="font-size:0.84rem; color:var(--text-secondary);">
+                  No fixes applied yet. Select risky items above and click <strong>Apply Least Privilege Fix</strong>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Windows os.stat pitfall -->
+    <section id="pitfall">
+      <div class="container">
+        <h2 class="section-title">Why Simple Python <code>os.stat()</code> Fails on Windows</h2>
+        <p class="section-sub">
+          Many naive Python scripts check <code>os.stat(path).st_mode &amp; 0o002</code> to find world-writable files. On Windows, Python synthesizes fake POSIX bits from basic read-only attributes, producing massive false positives.
+        </p>
+        <div class="card-grid-2">
+          <div class="feature-card" style="border-color: rgba(239, 68, 68, 0.4);">
+            <h3>Naive Approach: <code>os.stat().st_mode</code></h3>
+            <p>
+              Maps Windows read-only/normal attributes to synthetic bits like <code>0o666</code> or <code>0o777</code>.
+              Almost every regular file appears world-readable and world-writable even when NTFS restricts access strictly to the Owner and <code>SYSTEM</code>.
+            </p>
+          </div>
+          <div class="feature-card" style="border-color: rgba(34, 197, 94, 0.45);">
+            <h3>PERMGUARD Approach: <code>advapi32.dll</code> via <code>ctypes</code></h3>
+            <p>
+              Calls <code>GetNamedSecurityInfoW</code>, <code>GetAclInformation</code>, <code>GetAce</code>, and <code>LookupAccountSidW</code> directly on Windows
+              to inspect real NTFS Owners, SIDs (<code>S-1-1-0</code> Everyone, <code>S-1-5-32-545</code> Users), explicit vs. inherited ACEs, and SDDL descriptors.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <div class="container">
+        <h2 class="section-title">Core Modules &amp; Safety Architecture</h2>
+        <p class="section-sub">Modular separation between the CustomTkinter UI, OS permission analysis, risk scoring, remediation safety guards, and SQLite persistence.</p>
+        <div class="card-grid-3">
+          <div class="feature-card">
+            <h3>1. Threaded Scanner</h3>
+            <p>Uses <code>os.scandir</code> on a background worker thread with queue polling, protected OS directory exclusions (<code>C:\Windows</code>, <code>Program Files</code>), and graceful <code>Stop</code> cancellation.</p>
+          </div>
+          <div class="feature-card">
+            <h3>2. Context-Aware Risk Engine</h3>
+            <p>Scores <code>0–100</code> across 5 tiers (<code>Critical</code> to <code>Secure</code>) by combining principal breadth (<code>Everyone</code>, <code>Guests</code>, <code>Users</code>) with file sensitivity (<code>.env</code>, <code>.key</code>, <code>.ps1</code>, folders).</p>
+          </div>
+          <div class="feature-card">
+            <h3>3. Backup-First Remediation</h3>
+            <p>Hard-blocks protected system paths via <code>is_protected_system_path()</code>, previews changes, writes JSON + SDDL backups, retains Owner + <code>SYSTEM</code> + <code>Administrators</code>, and supports rollback.</p>
+          </div>
+          <div class="feature-card">
+            <h3>4. SQLite History &amp; Diff</h3>
+            <p>Persists scans, findings, and remediation audit logs in <code>database/scan_history.db</code> so two scans can be compared side-by-side.</p>
+          </div>
+          <div class="feature-card">
+            <h3>5. CSV &amp; PDF Reporting</h3>
+            <p>Exports structured audit reports containing summary metrics, detailed findings, and applied corrections via <code>csv</code> and <code>reportlab</code>.</p>
+          </div>
+          <div class="feature-card">
+            <h3>6. Safe Demo Sandbox</h3>
+            <p>Builds an isolated temporary folder containing exposed secrets, writable scripts, normal docs, and a locked directory for safe demonstrations.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section id="setup">
+      <div class="container">
+        <h2 class="section-title">Run Locally on Windows 10 / 11</h2>
+        <p class="section-sub">Clone the repository, install dependencies inside a virtual environment, and launch the desktop GUI.</p>
+        <div class="code-block">
+          <button class="btn btn-outline btn-sm copy-btn" onclick="copySetup()">Copy</button>
+<pre id="setup-cmd">git clone https://github.com/abhishek-g2411/HCL_PROJECT_FILE_PERMISS_EDITOR.git
+cd HCL_PROJECT_FILE_PERMISS_EDITOR
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python main.py</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>PERMGUARD — File Permission Misconfiguration Identification &amp; Correction System</span>
+    <span><a href="https://github.com/abhishek-g2411/HCL_PROJECT_FILE_PERMISS_EDITOR" target="_blank" rel="noopener">github.com/abhishek-g2411/HCL_PROJECT_FILE_PERMISS_EDITOR</a></span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_ITEMS = [
+      {
+        id: "env",
+        name: "api_secrets.env",
+        path: "C:\\Temp\\fpa_demo_sandbox\\nested_project\\src\\configs\\api_secrets.env",
+        category: "Sensitive/Config",
+        owner: "BUILTIN\\Users",
+        score: 95,
+        risk: "Critical",
+        summary: "Everyone: Read/Write; Users: Full Control",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "Everyone", sid: "S-1-1-0", type: "Allow", rights: "Read, Write", inherited: "No" },
+          { principal: "BUILTIN\\Users", sid: "S-1-5-32-545", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "NT AUTHORITY\\SYSTEM", sid: "S-1-5-18", type: "Allow", rights: "Full Control", inherited: "Yes" }
+        ],
+        explain: {
+          detected: "Everyone (S-1-1-0) has Read & Write access on a .env secrets file.",
+          danger: "Any local account or compromised background process can read API keys and database credentials or tamper with configuration.",
+          principle: "Principle of Least Privilege & Confidentiality of Secrets",
+          action: "Disable open grants, retain Owner + SYSTEM + Administrators, and strip Everyone/Users."
+        },
+        remediated: false
+      },
+      {
+        id: "ps1",
+        name: "deploy_helper.ps1",
+        path: "C:\\Temp\\fpa_demo_sandbox\\nested_project\\deploy_helper.ps1",
+        category: "Executable/Script",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 90,
+        risk: "Critical",
+        summary: "BUILTIN\\Users: Write, Execute",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "BUILTIN\\Users", sid: "S-1-5-32-545", type: "Allow", rights: "Read, Write, Execute", inherited: "No" },
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" }
+        ],
+        explain: {
+          detected: "Standard BUILTIN\\Users group has Write permission on an executable PowerShell script.",
+          danger: "Unprivileged users can inject malicious commands into deploy_helper.ps1 that later execute with higher privileges.",
+          principle: "Integrity & Privilege Escalation Prevention",
+          action: "Remove Write access for BUILTIN\\Users and restrict script edits to Owner and Administrators."
+        },
+        remediated: false
+      },
+      {
+        id: "drop",
+        name: "shared_drop_folder",
+        path: "C:\\Temp\\fpa_demo_sandbox\\shared_drop_folder",
+        category: "Folder",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 75,
+        risk: "High",
+        summary: "Everyone: Full Control",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "Everyone", sid: "S-1-1-0", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "BUILTIN\\Administrators", sid: "S-1-5-32-544", type: "Allow", rights: "Full Control", inherited: "Yes" }
+        ],
+        explain: {
+          detected: "Directory grants Everyone (S-1-1-0) Full Control including Delete and Change Permissions.",
+          danger: "Any user on the host can plant payloads, delete files, or alter ACLs inside this folder.",
+          principle: "Principle of Least Privilege",
+          action: "Revoke Everyone Full Control and enforce explicit Owner/Admin permissions."
+        },
+        remediated: false
+      },
+      {
+        id: "draft",
+        name: "team_draft.txt",
+        path: "C:\\Temp\\fpa_demo_sandbox\\shared_drop_folder\\team_draft.txt",
+        category: "Document",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 52,
+        risk: "Medium",
+        summary: "BUILTIN\\Users: Modify (Inherited)",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "BUILTIN\\Users", sid: "S-1-5-32-545", type: "Allow", rights: "Read, Write", inherited: "Yes" },
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" }
+        ],
+        explain: {
+          detected: "Inherited Write access granted to BUILTIN\\Users from parent shared_drop_folder.",
+          danger: "All local user accounts can overwrite or delete this document unexpectedly.",
+          principle: "Controlled Inheritance & Data Integrity",
+          action: "Break inheritance (/inheritance:d) and remove broad Users Write access."
+        },
+        remediated: false
+      },
+      {
+        id: "writable",
+        name: "writable_report.docx",
+        path: "C:\\Temp\\fpa_demo_sandbox\\writable_report.docx",
+        category: "Document",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 48,
+        risk: "Medium",
+        summary: "Authenticated Users: Write",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "NT AUTHORITY\\Authenticated Users", sid: "S-1-5-11", type: "Allow", rights: "Read, Write", inherited: "No" },
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" }
+        ],
+        explain: {
+          detected: "Authenticated Users (S-1-5-11) has Write permission on a report file.",
+          danger: "Any signed-in account can alter report contents without authorization.",
+          principle: "Principle of Least Privilege",
+          action: "Limit write access to the file owner and trusted administrators."
+        },
+        remediated: false
+      },
+      {
+        id: "locked",
+        name: "locked_inaccessible_folder",
+        path: "C:\\Temp\\fpa_demo_sandbox\\locked_inaccessible_folder",
+        category: "Folder",
+        owner: "Unknown",
+        score: 20,
+        risk: "Low",
+        summary: "Inaccessible (Access Denied during standard scan)",
+        fixedSummary: "Inaccessible (Requires Owner/Admin elevation)",
+        aces: [],
+        explain: {
+          detected: "Unable to inspect ACL/metadata (WinError 5: Access is denied).",
+          danger: "Folders blocking standard auditing cannot be verified for hidden misconfigurations without elevation.",
+          principle: "Auditability & Visibility (Defense in Depth)",
+          action: "Verify whether this path belongs to a protected account; audit manually if needed."
+        },
+        remediated: false,
+        inaccessible: true
+      },
+      {
+        id: "ro",
+        name: "readonly_policy.txt",
+        path: "C:\\Temp\\fpa_demo_sandbox\\readonly_policy.txt",
+        category: "Document",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 0,
+        risk: "Secure",
+        summary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "NT AUTHORITY\\SYSTEM", sid: "S-1-5-18", type: "Allow", rights: "Full Control", inherited: "No" }
+        ],
+        explain: {
+          detected: "Restricted to Owner, SYSTEM, and Administrators (Read-Only flag ignored cleanly).",
+          danger: "No excessive broad-group permissions detected.",
+          principle: "Least Privilege Satisfied",
+          action: "No remediation needed."
+        },
+        remediated: false
+      },
+      {
+        id: "normal",
+        name: "normal_notes.txt",
+        path: "C:\\Temp\\fpa_demo_sandbox\\normal_notes.txt",
+        category: "Document",
+        owner: "Abhishek-PC\\Abhishek",
+        score: 0,
+        risk: "Secure",
+        summary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        fixedSummary: "Owner: Full Control; SYSTEM: Full Control; Administrators: Full Control",
+        aces: [
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "NT AUTHORITY\\SYSTEM", sid: "S-1-5-18", type: "Allow", rights: "Full Control", inherited: "No" }
+        ],
+        explain: {
+          detected: "Permissions follow Least Privilege cleanly.",
+          danger: "No broad grants to Everyone, Guests, or Users.",
+          principle: "Least Privilege Satisfied",
+          action: "No remediation needed."
+        },
+        remediated: false
+      }
+    ];
+
+    let items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+    let selectedId = "env";
+    let backupLogs = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3000);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".sim-tab").forEach(el => el.style.display = "none");
+      document.getElementById("tab-" + tabName).style.display = "block";
+      document.querySelectorAll(".sim-nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+    }
+
+    document.querySelectorAll(".sim-nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function renderAll() {
+      renderDashboard();
+      renderResults();
+      renderDetails();
+      renderRemediation();
+    }
+
+    function renderDashboard() {
+      const files = items.filter(i => i.category !== "Folder").length;
+      const folders = items.filter(i => i.category === "Folder").length;
+      const counts = { Critical: 0, High: 0, Medium: 0, Low: 0, Secure: 0 };
+      items.forEach(i => counts[i.risk]++);
+      const risky = counts.Critical + counts.High + counts.Medium + counts.Low;
+
+      document.getElementById("kpi-files").textContent = files;
+      document.getElementById("kpi-folders").textContent = folders;
+      document.getElementById("kpi-secure").textContent = counts.Secure;
+      document.getElementById("kpi-risky").textContent = risky;
+      document.getElementById("kpi-critical").textContent = counts.Critical;
+      document.getElementById("kpi-fixed").textContent = backupLogs.length;
+
+      const palette = {
+        Critical: "var(--danger)",
+        High: "var(--warning)",
+        Medium: "var(--medium)",
+        Low: "var(--low)",
+        Secure: "var(--success)"
+      };
+      const total = items.length || 1;
+      document.getElementById("severity-bars").innerHTML = Object.keys(counts).map(level => {
+        const pct = Math.round((counts[level] / total) * 100);
+        return `
+          <div class="bar-row">
+            <span>${level}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${palette[level]};"></div></div>
+            <strong style="text-align:right;">${counts[level]}</strong>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderResults() {
+      const q = document.getElementById("search-input").value.toLowerCase();
+      const rf = document.getElementById("risk-filter").value;
+      const filtered = items.filter(i => {
+        const matchRisk = rf === "All" || i.risk === rf;
+        const matchQ = !q || i.name.toLowerCase().includes(q) || i.summary.toLowerCase().includes(q) || i.category.toLowerCase().includes(q);
+        return matchRisk && matchQ;
+      });
+
+      document.getElementById("results-tbody").innerHTML = filtered.map(i => `
+        <tr class="clickable-row" onclick="openDetails('${i.id}')">
+          <td><strong style="color:var(--text-primary);">${i.name}</strong></td>
+          <td>${i.category}</td>
+          <td>${i.owner}</td>
+          <td style="font-family:var(--mono); font-size:0.78rem;">${i.summary}</td>
+          <td><strong>${i.score}</strong>/100</td>
+          <td><span class="risk-pill risk-${i.risk}">${i.risk}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function openDetails(id) {
+      selectedId = id;
+      renderDetails();
+      switchTab("details");
+    }
+
+    function renderDetails() {
+      const item = items.find(i => i.id === selectedId) || items[0];
+      document.getElementById("det-name").textContent = item.name + " (" + item.score + "/100)";
+      document.getElementById("det-path").textContent = item.path;
+      document.getElementById("det-badge").innerHTML = `<span class="risk-pill risk-${item.risk}">${item.risk}</span>`;
+
+      const acesHtml = item.aces.length
+        ? item.aces.map(a => `
+            <tr>
+              <td><strong style="color:var(--text-primary);">${a.principal}</strong></td>
+              <td style="font-family:var(--mono);">${a.sid}</td>
+              <td>${a.type}</td>
+              <td>${a.rights}</td>
+              <td>${a.inherited}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5">No ACEs readable (Inaccessible under standard privileges).</td></tr>`;
+      document.getElementById("det-aces-tbody").innerHTML = acesHtml;
+
+      document.getElementById("det-explain").innerHTML = `
+        <div class="explain-box"><h4>1. Detected Permission</h4><p>${item.explain.detected}</p></div>
+        <div class="explain-box"><h4>2. Why It Is Dangerous</h4><p>${item.explain.danger}</p></div>
+        <div class="explain-box"><h4>3. Violated Principle</h4><p>${item.explain.principle}</p></div>
+        <div class="explain-box"><h4>4. Recommended Action</h4><p>${item.explain.action}</p></div>
+      `;
+    }
+
+    function renderRemediation() {
+      const candidates = items.filter(i => !i.inaccessible && i.risk !== "Secure");
+      document.getElementById("rem-tbody").innerHTML = candidates.length
+        ? candidates.map(i => `
+            <tr>
+              <td><input type="checkbox" class="rem-chk" value="${i.id}" checked /></td>
+              <td><strong style="color:var(--text-primary);">${i.name}</strong></td>
+              <td style="font-family:var(--mono); font-size:0.76rem;">${i.summary}</td>
+              <td><span class="risk-pill risk-${i.risk}">${i.risk}</span></td>
+              <td style="font-family:var(--mono); font-size:0.76rem; color:#86EFAC;">${i.fixedSummary}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" style="color:var(--success); font-weight:600;">All accessible risky items are now remediated and Secure!</td></tr>`;
+
+      const logEl = document.getElementById("rem-log-list");
+      logEl.innerHTML = backupLogs.length
+        ? backupLogs.map(b => `<div style="padding:4px 0; border-bottom:1px solid rgba(38,52,73,0.5);"><code>${b.backupFile}</code> &mdash; Fixed <strong>${b.name}</strong> (previous risk: ${b.prevRisk})</div>`).join("")
+        : `No fixes applied yet. Select risky items above and click <strong>Apply Least Privilege Fix</strong>.`;
+    }
+
+    document.getElementById("btn-run-sandbox").addEventListener("click", () => {
+      items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+      backupLogs = [];
+      document.getElementById("preview-panel").style.display = "none";
+      renderAll();
+      showToast("Demo Sandbox reset & scanned: 8 items analyzed.");
+    });
+
+    document.getElementById("search-input").addEventListener("input", renderResults);
+    document.getElementById("risk-filter").addEventListener("change", renderResults);
+
+    document.getElementById("btn-preview-fix").addEventListener("click", () => {
+      const checked = [...document.querySelectorAll(".rem-chk:checked")].map(c => c.value);
+      if (!checked.length) {
+        showToast("Select at least one item to preview.");
+        return;
+      }
+      const lines = checked.map(id => {
+        const it = items.find(x => x.id === id);
+        return `[TARGET] ${it.path}\n  BEFORE: ${it.summary}\n  BACKUP: database/backups/backup_${it.id}.json (SDDL saved)\n  AFTER : ${it.fixedSummary}`;
+      });
+      document.getElementById("preview-text").textContent = lines.join("\n\n");
+      document.getElementById("preview-panel").style.display = "block";
+    });
+
+    document.getElementById("btn-apply-fix").addEventListener("click", () => {
+      const checked = [...document.querySelectorAll(".rem-chk:checked")].map(c => c.value);
+      if (!checked.length) {
+        showToast("No items selected for remediation.");
+        return;
+      }
+      checked.forEach(id => {
+        const it = items.find(x => x.id === id);
+        if (!it || it.risk === "Secure") return;
+        backupLogs.push({
+          id: it.id,
+          name: it.name,
+          prevRisk: it.risk,
+          prevScore: it.score,
+          prevSummary: it.summary,
+          prevAces: JSON.parse(JSON.stringify(it.aces)),
+          prevExplain: { ...it.explain },
+          backupFile: `backup_${it.id}_${Date.now()}.json`
+        });
+        it.risk = "Secure";
+        it.score = 0;
+        it.summary = it.fixedSummary;
+        it.aces = [
+          { principal: "Abhishek-PC\\Abhishek", sid: "S-1-5-21-...-1001", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "NT AUTHORITY\\SYSTEM", sid: "S-1-5-18", type: "Allow", rights: "Full Control", inherited: "No" },
+          { principal: "BUILTIN\\Administrators", sid: "S-1-5-32-544", type: "Allow", rights: "Full Control", inherited: "No" }
+        ];
+        it.explain = {
+          detected: "Permissions hardened to Least Privilege (Owner, SYSTEM, Administrators only).",
+          danger: "Broad principals stripped after saving SDDL backup.",
+          principle: "Least Privilege Satisfied",
+          action: "No further action required. Rollback available from backup log."
+        };
+      });
+      document.getElementById("preview-panel").style.display = "none";
+      renderAll();
+      showToast(`Applied Least Privilege fix to ${checked.length} item(s).`);
+    });
+
+    document.getElementById("btn-restore-last").addEventListener("click", () => {
+      if (!backupLogs.length) {
+        showToast("No backups available to restore.");
+        return;
+      }
+      const last = backupLogs.pop();
+      const it = items.find(x => x.id === last.id);
+      if (it) {
+        it.risk = last.prevRisk;
+        it.score = last.prevScore;
+        it.summary = last.prevSummary;
+        it.aces = last.prevAces;
+        it.explain = last.prevExplain;
+      }
+      renderAll();
+      showToast(`Restored SDDL backup for ${last.name}.`);
+    });
+
+    function copySetup() {
+      const txt = document.getElementById("setup-cmd").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Setup commands copied!"));
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
