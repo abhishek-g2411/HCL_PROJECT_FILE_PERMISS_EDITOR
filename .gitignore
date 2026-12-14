@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime database, backups & generated reports
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+database/backups/
+reports/*.csv
+reports/*.pdf
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
